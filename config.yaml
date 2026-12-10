@@ -1,0 +1,38 @@
+# All RIA settings live here, so you never hard-code them in Python.
+
+assistant_name: RIA
+
+llm:
+  # Check https://ai.google.dev/gemini-api/docs/models for current model names.
+  # Run "python main.py --list-models" to see the names your key can use.
+  # gemini-3.8-flash was 15-130 s per reply in testing (Dec 2026); flash-lite is ~2 s
+  model: gemini-3.1-flash-lite
+  max_tool_rounds: 4          # stop if the model keeps asking for tools
+  thinking_level: low         # minimal / low / medium / high. Lower = faster replies
+
+wake:
+  # "enter"    = press Enter to talk (easiest while developing)
+  # "wakeword" = say the wake word (uses openWakeWord)
+  mode: enter
+  # Pretrained openWakeWord model. A custom "hey RIA" model comes later.
+  model: hey_jarvis
+  threshold: 0.5
+
+listener:
+  sample_rate: 16000          # speech models expect 16 kHz mono audio
+  speech_threshold: 0.5       # Silero VAD probability that counts as speech
+  silence_ms: 1200            # this much silence after speech = you finished
+  no_speech_timeout_s: 8      # give up if you say nothing
+  max_record_s: 15            # hard limit on one recording
+
+stt:
+  model_size: base.en         # tiny.en is faster, small.en is more accurate
+  compute_type: int8          # int8 runs well on a laptop CPU
+  beam_size: 1                # 1 = fastest; 5 = slightly more accurate
+
+tts:
+  voice_path: models/en_US-lessac-medium.onnx
+
+security:
+  audit_log_path: logs/audit.jsonl
+  redact: true                # hide IPs, usernames, hostname before calling Gemini

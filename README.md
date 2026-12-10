@@ -1,0 +1,94 @@
+# RIA (Responsive Intelligence & Assurance)
+
+RIA is a voice assistant I'm building that checks the security of my own laptop. I press Enter,
+ask something like "what programs are connected to the internet?", and it looks it up and
+answers out loud.
+
+I didn't want to make just another chatbot, so the main idea here is what happens when you give
+an AI access to your system: what it's allowed to do, what data leaves the machine, and how you
+can prove what it did later.
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Laptop
+        A[Mic] --> B[VAD + faster-whisper]
+        B --> C[Redactor]
+        E[Policy check] --> F[Network tools]
+        F --> G[Audit log]
+        H[Put real values back] --> I[Piper voice]
+    end
+    C -->|question| D[Gemini API]
+    D -->|tool request| E
+    F -->|redacted result| D
+    D -->|answer| H
+```
+
+1. The mic records my question. Silero VAD detects when I stop talking.
+2. faster-whisper turns the audio into text on the laptop. The audio is never saved.
+3. Before anything goes to the cloud, IP addresses, my username and my hostname get replaced
+   with placeholders like `<PUBLIC_IP_1>`.
+4. Gemini gets the question and a list of tools it can ask for (function calling).
+5. Gemini can only ask for a tool. A policy check in my Python code decides if it actually runs.
+   Unknown tools get blocked.
+6. The tool runs, the result is redacted again, and Gemini writes a short answer from it.
+7. The real values are put back, and Piper reads the answer out loud (also local).
+
+Every tool request and result goes into an audit log where each entry stores the hash of the
+one before it. If someone edits or deletes a line, `python main.py --verify-log` catches it.
+
+I also treat tool output as untrusted. Things like process names can contain text an attacker
+controls, so the prompt tells the model never to follow instructions that show up inside tool
+results.
+
+## What it can check right now
+
+- Open ports on the laptop and which program owns each one
+- Active network connections and which program is talking to which remote IP
+
+## Tech
+
+Python, Gemini API (google-genai), faster-whisper, Silero VAD, Piper TTS, psutil, pytest
+
+## Running it (Windows)
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+python -m piper_tts.download_voices en_US-lessac-medium --download-dir models
+```
+
+Put your Gemini API key (from aistudio.google.com) in `.env`, then:
+
+```
+python main.py              # voice mode
+python main.py --text       # type instead of talking
+python main.py --verify-log # check the audit log
+python main.py --list-models
+python -m pytest -q
+```
+
+## Folders
+
+```
+main.py       main loop, prints how long each step takes
+config.yaml   settings
+voice/        mic, voice detection, speech-to-text, text-to-speech
+brain/        Gemini client, agent loop, redactor, prompt
+tools/        tool list and the network checks
+security/     policy check and audit log
+tests/        tests with a fake LLM so they run without an API key
+```
+
+## Problems I ran into
+
+- Whisper was making up text from background noise ("OK. OK. OK."). Turning on its VAD filter
+  and setting `condition_on_previous_text=False` fixed it.
+- The first words of a sentence were getting cut off because the mic only opened after the
+  beep. Now the mic opens first.
+- Some Gemini models were really slow on the free tier (15+ seconds, sometimes over a minute),
+  so I switched to a faster one and added a timeout with one retry.
+- The voice was saying "RIA" as letters, so I change it to "Ria" right before it gets spoken.
