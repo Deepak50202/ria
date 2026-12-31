@@ -47,11 +47,30 @@ results.
 - Open ports on the laptop and which program owns each one
 - Active network connections and which program is talking to which remote IP
 
+On a Mac, a normal user can't look inside system programs, so RIA checks the rest and says that
+some couldn't be checked. I don't run it with sudo because an AI assistant shouldn't have admin
+rights.
+
 ## Tech
 
 Python, Gemini API (google-genai), faster-whisper, Silero VAD, Piper TTS, psutil, pytest
 
-## Running it (Windows)
+## Running it
+
+It needs Python 3.13. On Mac:
+
+```
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+python -m piper_tts.download_voices en_US-lessac-medium --download-dir models
+```
+
+macOS asks for microphone access the first time. If RIA never hears anything, turn it on for
+Terminal in System Settings > Privacy & Security > Microphone.
+
+On Windows:
 
 ```
 python -m venv .venv
@@ -85,6 +104,9 @@ tests/        tests with a fake LLM so they run without an API key
 
 ## Problems I ran into
 
+- On a Mac, asking for all network connections at once needs admin rights. My code turned that
+  error into an empty list, so RIA would have said nothing was open when it hadn't been able to
+  look. Now it checks one program at a time and says how many it couldn't check.
 - Whisper was making up text from background noise ("OK. OK. OK."). Turning on its VAD filter
   and setting `condition_on_previous_text=False` fixed it.
 - The first words of a sentence were getting cut off because the mic only opened after the

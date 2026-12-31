@@ -26,7 +26,7 @@ class WakeWordTrigger:
 
         # Downloads the small model files the first time (a few MB).
         openwakeword.utils.download_models([model_name])
-        # "onnx" works on Windows; the default ("tflite") is Linux-only.
+        # "onnx" works on Windows and Mac; the default ("tflite") is Linux-only.
         self.model = Model(wakeword_models=[model_name], inference_framework="onnx")
         self.threshold = threshold
         self.sample_rate = sample_rate
