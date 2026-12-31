@@ -14,6 +14,10 @@ import re
 import socket
 
 IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+# Finds anything that might be IPv6, like "2607:f8b0::1" or "fe80::1%en0" (the
+# part after % is the network card). Times like "10:30:15" match too, so
+# _ip_kind() makes the final decision using Python's own IP address parser.
+IPV6 = re.compile(r"(?<![\w:.])[0-9a-f:]*:[0-9a-f:]*:[0-9a-f:.]*(?:%\w+)?(?!\w)", re.IGNORECASE)
 NOT_SENSITIVE = {"0.0.0.0", "127.0.0.1", "::", "::1"}
 
 
@@ -46,12 +50,18 @@ class Redactor:
             return text
 
         def replace_ip(m: re.Match) -> str:
-            ip = m.group(0)
-            if ip in NOT_SENSITIVE:
-                return ip
+            ip, ending = m.group(0), ""
+            # A sentence can end right after an address ("is it 2607:f8b0::1?" or
+            # "... ::1."), so drop closing punctuation until it's a real address.
+            while ip and self._ip_kind(ip) is None and ip[-1] in ".:":
+                ip, ending = ip[:-1], ip[-1] + ending
             kind = self._ip_kind(ip)
-            return self._placeholder(ip, kind) if kind else ip
+            if kind is None or ip in NOT_SENSITIVE:
+                return m.group(0)
+            return self._placeholder(ip, kind) + ending
 
+        # IPv6 goes first because it can contain an IPv4 address (::ffff:8.8.8.8).
+        text = IPV6.sub(replace_ip, text)
         text = IPV4.sub(replace_ip, text)
         for value, kind in ((self.hostname, "HOST"), (self.username, "USER")):
             if value and len(value) >= 3:

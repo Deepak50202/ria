@@ -107,6 +107,10 @@ tests/        tests with a fake LLM so they run without an API key
 - On a Mac, asking for all network connections at once needs admin rights. My code turned that
   error into an empty list, so RIA would have said nothing was open when it hadn't been able to
   look. Now it checks one program at a time and says how many it couldn't check.
+- My redactor only knew the older IPv4 addresses, so IPv6 ones were going to Gemini as they were.
+  It hides both now.
+- RIA said it would "alert you immediately", but it only checks when I ask. The prompt now tells it
+  to describe only what its tools can do.
 - Whisper was making up text from background noise ("OK. OK. OK."). Turning on its VAD filter
   and setting `condition_on_previous_text=False` fixed it.
 - The first words of a sentence were getting cut off because the mic only opened after the

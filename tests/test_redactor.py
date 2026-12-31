@@ -32,3 +32,17 @@ def test_nested_tool_results():
 def test_disabled_redactor_changes_nothing():
     r = Redactor(enabled=False, username="deepak", hostname="X")
     assert r.redact_text("8.8.8.8 deepak") == "8.8.8.8 deepak"
+
+
+def test_ipv6_is_replaced_and_restored():
+    r = make()
+    original = "2607:f8b0:4004:c07::71 and fe80::1%en0 and ::ffff:8.8.8.8."
+    text = r.redact_text(original)
+    assert text == "<PUBLIC_IP_1> and <PRIVATE_IP_1> and <PUBLIC_IP_2>."
+    assert r.restore(text) == original
+    assert r.redact_text("is 2001:4860:4860::8888: safe") == "is <PUBLIC_IP_3>: safe"
+
+
+def test_things_that_only_look_like_ipv6_are_kept():
+    text = "at 10:30:15 on ::1 and :: with std::string"
+    assert make().redact_text(text) == text
