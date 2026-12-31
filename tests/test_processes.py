@@ -140,6 +140,8 @@ def test_ordinary_commands_are_fine(mac, command):
 def test_script_from_temp_folder_is_worth_a_look(mac):
     mac(("/bin/bash", ["bash", "/tmp/setup.sh"]))
     assert only_finding()["level"] == "worth_a_look"
+    # bash itself is harmless, so the screen has to name the script it is running
+    assert "running: /tmp/setup.sh" in check_suspicious_programs()["screen_only"][0]
 
 
 def test_gaps_are_reported_not_hidden(mac):
@@ -179,6 +181,7 @@ def test_paths_and_commands_stay_on_the_laptop(mac, tmp_path, capsys):
         assert secret not in sent[0]
     screen = capsys.readouterr().out
     assert "/.tax-papers/helper" in screen
+    assert "curl -H" in screen
     assert "\x1b" not in screen  # a file name can't send control codes to the terminal
     assert "tax-papers" not in (tmp_path / "a.jsonl").read_text()
 

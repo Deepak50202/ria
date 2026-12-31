@@ -79,6 +79,7 @@ class Program:
     pids: list[int] = field(default_factory=list)
     strong: list[str] = field(default_factory=list)
     weak: list[str] = field(default_factory=list)
+    ran: list[str] = field(default_factory=list)  # flagged scripts and commands, only shown on screen
 
     def add(self, signs: list[str], reason: str) -> None:
         if reason not in signs:
@@ -196,9 +197,11 @@ def _scan() -> tuple[list[Program], int, int]:
             for pattern, reason in BAD_COMMANDS:
                 if pattern.search(command):
                     program.add(program.strong, f"it {reason}")
+                    program.add(program.ran, command)
             script = _script_path(cmdline)
             if script and _location_reason(script):
                 program.add(program.weak, "it is running a script from a temporary, hidden or download folder")
+                program.add(program.ran, script)
     return list(programs.values()), running, not_checked
 
 
@@ -253,6 +256,7 @@ def check_suspicious_programs() -> dict:
         # The agent prints this on your screen and removes it before calling Gemini.
         "screen_only": [
             f"{p.level.replace('_', ' ')}: {_clean(p.path, 300)} (process {', '.join(map(str, p.pids[:5]))})"
+            + "".join(f" running: {_clean(item, 200)}" for item in p.ran[:3])
             for p in flagged
         ],
     }
