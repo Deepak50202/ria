@@ -12,7 +12,7 @@ as the code.
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from tools import network, processes
+from tools import logins, network, processes
 
 
 @dataclass
@@ -81,6 +81,24 @@ TOOLS: dict[str, Tool] = {
                 "type": "object",
                 "properties": {
                     "limit": {"type": "integer", "description": "Max names to return (default 40)."}
+                },
+            },
+        ),
+        Tool(
+            name="check_failed_logins",
+            description=(
+                "Check this Mac's log for failed logins: wrong passwords or Touch ID on the "
+                "lock screen, wrong admin passwords, and failed logins from other computers. "
+                "Use for 'were there any failed logins?', 'did someone try to get into my "
+                "Mac?' or 'is anyone guessing my password?'"
+            ),
+            func=logins.check_failed_logins,
+            tier=0,
+            parameters={
+                "type": "object",
+                "properties": {
+                    "hours": {"type": "integer",
+                              "description": "How many hours to look back, 1 to 168 (default 24)."}
                 },
             },
         ),

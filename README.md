@@ -47,8 +47,9 @@ results.
 - Open ports on the laptop and which program owns each one
 - Active network connections and which program is talking to which remote IP
 - Which programs are running, and whether any look suspicious (Mac only)
+- Failed logins on the Mac: the lock screen, password boxes, admin commands, SSH and Screen Sharing
 
-For the last one, RIA looks for things malware often does: using the name of a real macOS
+For running programs, RIA looks for things malware often does: using the name of a real macOS
 program, running from a temporary or hidden folder, downloading code and running it right away,
 showing its own password box, or having no signature from a developer registered with Apple. One
 weak sign only counts as "worth a look", because plenty of normal programs have one. One strong
@@ -59,6 +60,13 @@ running at that moment. It also never stops or deletes anything.
 
 File paths and commands can contain names or passwords, so they don't go to Gemini. It only gets
 the program's name and the reasons. The full path is printed on my screen instead.
+
+For failed logins, RIA reads the Mac's own log. A few failures at the keyboard count as probable
+typing mistakes, and many in a short time from another computer count as suspicious. It can't tell
+who was typing, and macOS deletes old log entries, so "none found" doesn't mean nobody tried. The
+log also comes back empty if the Mac account isn't an administrator, so RIA treats an empty log as a
+failed check, not as good news. Whoever tries to log in picks the user name that ends up in the log,
+so those lines only show on my screen. Gemini gets the counts, times and hidden addresses.
 
 On a Mac, a normal user can't look inside system programs, so RIA checks the rest and says that
 some couldn't be checked. I don't run it with sudo because an AI assistant shouldn't have admin
@@ -110,7 +118,7 @@ main.py       main loop, prints how long each step takes
 config.yaml   settings
 voice/        mic, voice detection, speech-to-text, text-to-speech
 brain/        Gemini client, agent loop, redactor, prompt
-tools/        tool list, network checks and program checks
+tools/        tool list, network, program and login checks
 security/     policy check and audit log
 tests/        tests with a fake LLM so they run without an API key
 ```
