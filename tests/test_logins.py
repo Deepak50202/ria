@@ -1,7 +1,7 @@
 """Tests the login check with a pretend Mac log, so they run on any computer.
 
-The messages follow published examples and detection rules. Only a real Mac can
-show whether the current macOS still writes them this way.
+The lock screen and sudo messages were copied from a real Mac (December 2026).
+The others follow published examples and haven't been seen on a real Mac yet.
 """
 import json
 import subprocess
@@ -21,6 +21,9 @@ START = datetime(2026, 12, 30, 19, 0, tzinfo=timezone(timedelta(hours=-5)))
 LOGINWINDOW = "/System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow"
 SSHD = "/usr/libexec/sshd-session"
 SUDO = "/usr/bin/sudo"
+AUTHHOST = "/System/Library/Frameworks/Security.framework/Versions/A/XPCServices/authorizationhost.xpc/Contents/MacOS/authorizationhost"
+WRONG_PASSWORD = "-[LWDefaultScreenLockUI authFailWithMessage:numFailedAttempts:] | enter. INCORRECT password"
+AUTH_FAILED = "Failed to authenticate user <<private>> (error: 9)."
 ORDINARY = (0, LOGINWINDOW, "screen is locked")
 
 
@@ -101,6 +104,21 @@ def test_a_few_local_failures_are_probably_mistakes(mac, path, message, attempts
 def test_one_wrong_password_with_several_messages_counts_once(mac):
     mac((10, LOGINWINDOW, "INCORRECT"), (10.2, LOGINWINDOW, "result: incorrect"), (20, LOGINWINDOW, "INCORRECT"))
     assert check_failed_logins()["failed_attempts"] == 2
+
+
+def test_lock_screen_failure_logged_by_two_programs_counts_once(mac):
+    # On a real Mac this used to count two wrong passwords as four.
+    mac((10, AUTHHOST, AUTH_FAILED, 60), (10.1, LOGINWINDOW, WRONG_PASSWORD),
+        (15, LOGINWINDOW, WRONG_PASSWORD), (15.1, AUTHHOST, AUTH_FAILED, 60))
+    result = check_failed_logins()
+    assert result["failed_attempts"] == 2
+    assert [f["what"] for f in result["failures"]] == [logins.KINDS["screen_unlock"]]
+
+
+def test_password_box_failure_alone_is_still_counted(mac):
+    mac((10, AUTHHOST, AUTH_FAILED, 60))
+    result = check_failed_logins()
+    assert [f["what"] for f in result["failures"]] == [logins.KINDS["password_box"]]
 
 
 def test_many_local_failures_close_together_are_worth_a_look(mac):

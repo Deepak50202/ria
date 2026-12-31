@@ -55,6 +55,9 @@ KINDS = {
     "screen_sharing": "failed Screen Sharing login from another computer",
 }
 REMOTE = {"ssh", "screen_sharing"}
+# One wrong password on the lock screen is logged by two programs: authorizationhost
+# (which checks it) and loginwindow (which shows the lock screen).
+SAME_PASSWORD_CHECK = {"screen_unlock", "password_box"}
 
 # Newer versions of SSH split sshd into several programs.
 PROGRAM_NAMES = {"sshd-session": "sshd", "sshd-auth": "sshd"}
@@ -145,9 +148,14 @@ def _find_failures(entries: list[dict]) -> tuple[list[Failure], set[str]]:
             failure = Failure(kind, entry["when"], entry.get("processID", 0),
                               int(match.groupdict().get("count") or 1), _address(match), message)
             # Two SSH connections are two attempts, even at the same moment.
-            key = (kind, failure.pid) if kind in REMOTE else (kind,)
+            if kind in REMOTE:
+                key = (kind, failure.pid)
+            else:
+                key = ("password",) if kind in SAME_PASSWORD_CHECK else (kind,)
             previous = latest.get(key)
             if kind != "sudo" and previous and failure.when - previous.when <= SAME_ATTEMPT:
+                if kind == "screen_unlock":  # the lock screen's message says more, so keep that one
+                    previous.kind, previous.message = kind, message
                 break
             latest[key] = failure
             failures.append(failure)
