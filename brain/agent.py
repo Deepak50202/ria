@@ -37,6 +37,10 @@ class Agent:
             result = {"error": f"{type(e).__name__}: {e}"}
         self.audit.append("tool_result", tool=name, ok="error" not in result,
                           ms=round((time.perf_counter() - start) * 1000))
+        # Some details, like full file paths, are for your eyes only. They are
+        # printed here and removed, so they never reach Gemini.
+        for line in result.pop("screen_only", []):
+            print(f"  [{line}]")
         text = json.dumps(result)
         if len(text) > MAX_RESULT_CHARS:
             result = {"truncated": True, "partial": text[:MAX_RESULT_CHARS]}

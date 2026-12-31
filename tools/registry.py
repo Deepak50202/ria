@@ -12,7 +12,7 @@ as the code.
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from tools import network
+from tools import network, processes
 
 
 @dataclass
@@ -54,6 +54,33 @@ TOOLS: dict[str, Tool] = {
                 "type": "object",
                 "properties": {
                     "limit": {"type": "integer", "description": "Max connections to return (default 25)."}
+                },
+            },
+        ),
+        Tool(
+            name="check_suspicious_programs",
+            description=(
+                "Check the programs running on this Mac right now for warning signs of "
+                "malware: fake macOS names, unusual locations, dangerous commands and "
+                "missing developer signatures. Use for questions like 'is anything "
+                "suspicious running?', 'do I have a virus?' or 'is my Mac hacked?'"
+            ),
+            func=processes.check_suspicious_programs,
+            tier=0,
+        ),
+        Tool(
+            name="list_running_programs",
+            description=(
+                "List the names of apps and programs running right now that are not part "
+                "of macOS. Use for 'what is running?' It does not judge whether they are "
+                "safe; use check_suspicious_programs for that."
+            ),
+            func=processes.list_running_programs,
+            tier=0,
+            parameters={
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer", "description": "Max names to return (default 40)."}
                 },
             },
         ),

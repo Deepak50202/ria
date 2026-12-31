@@ -15,7 +15,7 @@ flowchart LR
     subgraph Laptop
         A[Mic] --> B[VAD + faster-whisper]
         B --> C[Redactor]
-        E[Policy check] --> F[Network tools]
+        E[Policy check] --> F[Network and program checks]
         F --> G[Audit log]
         H[Put real values back] --> I[Piper voice]
     end
@@ -46,6 +46,19 @@ results.
 
 - Open ports on the laptop and which program owns each one
 - Active network connections and which program is talking to which remote IP
+- Which programs are running, and whether any look suspicious (Mac only)
+
+For the last one, RIA looks for things malware often does: using the name of a real macOS
+program, running from a temporary or hidden folder, downloading code and running it right away,
+showing its own password box, or having no signature from a developer registered with Apple. One
+weak sign only counts as "worth a look", because plenty of normal programs have one. One strong
+sign or two weak ones counts as "suspicious".
+
+It can't prove a Mac is clean. Some malware has a valid signature, and RIA only sees what is
+running at that moment. It also never stops or deletes anything.
+
+File paths and commands can contain names or passwords, so they don't go to Gemini. It only gets
+the program's name and the reasons. The full path is printed on my screen instead.
 
 On a Mac, a normal user can't look inside system programs, so RIA checks the rest and says that
 some couldn't be checked. I don't run it with sudo because an AI assistant shouldn't have admin
@@ -97,7 +110,7 @@ main.py       main loop, prints how long each step takes
 config.yaml   settings
 voice/        mic, voice detection, speech-to-text, text-to-speech
 brain/        Gemini client, agent loop, redactor, prompt
-tools/        tool list and the network checks
+tools/        tool list, network checks and program checks
 security/     policy check and audit log
 tests/        tests with a fake LLM so they run without an API key
 ```
