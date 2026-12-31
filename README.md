@@ -48,6 +48,7 @@ results.
 - Active network connections and which program is talking to which remote IP
 - Which programs are running, and whether any look suspicious (Mac only)
 - Failed logins on the Mac: the lock screen, password boxes, admin commands, SSH and Screen Sharing
+- Whether the laptop is connected to an address on a public list of known bad ones
 
 For running programs, RIA looks for things malware often does: using the name of a real macOS
 program, running from a temporary or hidden folder, downloading code and running it right away,
@@ -67,6 +68,23 @@ who was typing, and macOS deletes old log entries, so "none found" doesn't mean 
 log also comes back empty if the Mac account isn't an administrator, so RIA treats an empty log as a
 failed check, not as good news. Whoever tries to log in picks the user name that ends up in the log,
 so those lines only show on my screen. Gemini gets the counts, times and hidden addresses.
+
+For known bad addresses, I had two choices. I could ask a service like AbuseIPDB about each address,
+but then that service would see everywhere my laptop connects. So RIA downloads whole public lists
+once a day and compares them on the laptop. GitHub hosts the lists and only sees the download. A match
+with a server used to control hacked computers, or with a network run by criminals, counts as
+"suspicious". A match with an address that was only reported for attacking or scanning others counts as
+"worth a look", because those often get a new owner.
+
+No match doesn't mean the connections are safe. New bad servers aren't on any list yet, the lists only
+have IPv4 addresses, and RIA only sees what is connected at that moment. It says how many addresses it
+couldn't compare. If a list can't be downloaded, RIA uses a copy up to a week old and says so, and if
+it has no lists at all it says the check didn't happen.
+
+The lists are [C2IntelFeeds](https://github.com/drb-ra/C2IntelFeeds) (CC BY-NC-SA 4.0),
+[Spamhaus DROP](https://www.spamhaus.org/drop/) (copied to GitHub by
+[FireHOL](https://github.com/firehol/blocklist-ipsets)) and
+[IPsum](https://github.com/stamparm/ipsum). They are downloaded when needed and aren't part of this repo.
 
 On a Mac, a normal user can't look inside system programs, so RIA checks the rest and says that
 some couldn't be checked. I don't run it with sudo because an AI assistant shouldn't have admin
@@ -118,13 +136,16 @@ main.py       main loop, prints how long each step takes
 config.yaml   settings
 voice/        mic, voice detection, speech-to-text, text-to-speech
 brain/        Gemini client, agent loop, redactor, prompt
-tools/        tool list, network, program and login checks
+tools/        tool list, network, program, login and bad address checks
 security/     policy check and audit log
 tests/        tests with a fake LLM so they run without an API key
 ```
 
 ## Problems I ran into
 
+- The first list I looked at for the bad address check, Feodo Tracker, is well known but was empty.
+  Comparing with an empty list always says "no match", so RIA now rejects a list that is much shorter
+  than it should be.
 - My first real test of the login check counted 7 failures when I had only made 5. macOS logs a wrong
   lock screen password twice, from two different programs. RIA now counts those as one attempt.
 - On a Mac, asking for all network connections at once needs admin rights. My code turned that

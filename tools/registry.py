@@ -2,7 +2,7 @@
 
 Each tool has a risk tier, which the policy engine checks before running it:
   0 = read-only, runs freely
-  1 = contacts an outside service (week 3+)
+  1 = contacts an outside service, runs freely but says so on screen
   2 = changes the system, needs confirmation + PIN (week 5+)
 
 The description and parameters are what Gemini sees. Gemini uses them to
@@ -12,7 +12,7 @@ as the code.
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from tools import logins, network, processes
+from tools import logins, network, processes, threats
 
 
 @dataclass
@@ -101,6 +101,17 @@ TOOLS: dict[str, Tool] = {
                               "description": "How many hours to look back, 1 to 168 (default 24)."}
                 },
             },
+        ),
+        Tool(
+            name="check_known_bad_addresses",
+            description=(
+                "Compare the internet addresses this computer is connected to right now with "
+                "public lists of known malicious addresses. Use for 'is my Mac talking to any "
+                "known bad addresses?', 'is anything connected to a hacker?' or 'are my "
+                "connections safe?'"
+            ),
+            func=threats.check_known_bad_addresses,
+            tier=1,
         ),
     ]
 }
